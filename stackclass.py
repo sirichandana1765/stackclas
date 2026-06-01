@@ -1,43 +1,35 @@
 import streamlit as st
-import pandas as pd
-import plotly.express as px
+import numpy as np
+import pickle
 
-from sklearn.datasets import load_breast_cancer
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import StackingClassifier, RandomForestClassifier
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
+# Load model and scaler
+model = pickle.load(open("models/model.pkl", "rb"))
+scaler = pickle.load(open("models/scaler.pkl", "rb"))
 
-st.title("Stacking Classification")
+st.set_page_config(page_title="Stack Classification App", layout="centered")
 
-data = load_breast_cancer()
-df = pd.DataFrame(data.data, columns=data.feature_names)
-df["target"] = data.target
+st.title("🔷 Stack Classification Prediction App")
+st.write("Enter feature values below to get prediction")
 
-st.dataframe(df.head())
+# Input section
+st.subheader("Input Features")
 
-if st.button("Train Model"):
-    X = df.drop(columns=["target"])
-    y = df["target"]
+# Example: change number of features as per your dataset
+feature_1 = st.number_input("Feature 1", value=0.0)
+feature_2 = st.number_input("Feature 2", value=0.0)
+feature_3 = st.number_input("Feature 3", value=0.0)
+feature_4 = st.number_input("Feature 4", value=0.0)
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+features = np.array([[feature_1, feature_2, feature_3, feature_4]])
 
-    base_models = [
-        ("rf", RandomForestClassifier()),
-        ("dt", DecisionTreeClassifier())
-    ]
+# Scale input
+scaled_features = scaler.transform(features)
 
-    model = StackingClassifier(
-        estimators=base_models,
-        final_estimator=LogisticRegression(max_iter=1000)
-    )
+# Predict button
+if st.button("Predict"):
+    prediction = model.predict(scaled_features)
+    probability = model.predict_proba(scaled_features)
 
-    model.fit(X_train, y_train)
-
-    preds = model.predict(X_test)
-
-    st.write("Accuracy:", accuracy_score(y_test, preds))
-
-    fig = px.histogram(x=preds, title="Predictions")
-    st.plotly_chart(fig)
+    st.success(f"Prediction: {int(prediction[0])}")
+    st.write("Probability:")
+    st.write(probability)
